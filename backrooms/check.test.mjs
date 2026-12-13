@@ -1307,7 +1307,7 @@ for (const operator of ["\u2061", "\u2062", "\u2063", "\u2064"]) {
   });
 }
 
-for (const invisible of ["\u00ad", "\u034f", "\u180e"]) {
+for (const invisible of ["\u00ad", "\u034f", "\u180e", "\u206a", "\ufff9", "\u{13430}", "\u{e0041}"]) {
   const code = "U+" + invisible.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
   test(code + " is rejected in room names, shot IDs and catalogue IDs", () => {
     // These format characters render as nothing inside visible text, so
@@ -1359,4 +1359,21 @@ test("invisible mathematical operators are rejected in section headings, coding 
   const result = runChecker((catalogue) => { catalogue.source.path = "src\u2064/api/demo.ts"; });
   assert.equal(result.status, 1, result.stdout);
   assert.match(result.stderr, /source\.path: must not contain invisible mathematical operators/);
+});
+
+test("invisible format characters are rejected in section headings, coding labels and the source pin", () => {
+  const room = researchTemplate(["Only one question?"]);
+  room.output_sections = ["Summary", "Summary\u00ad"];
+  assert.deepEqual(checkTemplate(room, "test", "proposed"),
+    ["test.output_sections[1]: must not contain invisible format characters"]);
+  const coding = wordBreakCodingTemplate();
+  coding.config.language = "Type\u206ascript";
+  coding.config.repository_label = "spawn\ufff9core";
+  assert.deepEqual(checkTemplate(coding, "test", "proposed"), [
+    "test.config.language: must not contain invisible format characters",
+    "test.config.repository_label: must not contain invisible format characters",
+  ]);
+  const result = runChecker((catalogue) => { catalogue.source.path = "src\u{e0041}/api/demo.ts"; });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /source\.path: must not contain invisible format characters/);
 });
